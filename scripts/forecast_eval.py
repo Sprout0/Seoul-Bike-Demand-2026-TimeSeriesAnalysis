@@ -163,13 +163,19 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--phase", choices=["validation", "test"], default="validation")
     p.add_argument("--stations", choices=["pilot", "sample", "panel"], default="sample")
+    p.add_argument("--assignment", choices=["active_zero", "observed"], default="active_zero",
+                   help="cluster labels; observed = team-recommended assignment, written to OUT/observed")
     a = p.parse_args()
     ids = station_ids(a.stations)
     sample = pd.read_csv(OUT / "sample.csv", dtype={"station_id": str})
+    sample["cluster"] = sample[f"cluster_{a.assignment}"]
     calendar = pd.read_csv(OUT / "calendar.csv", parse_dates=["date"])
     data, info = load(a.phase, ids)
     tag = "" if a.stations == "sample" else f"_{a.stations}"
     dest = OUT if a.stations == "sample" else LOCAL
+    if a.assignment != "active_zero":
+        dest = dest / a.assignment
+        dest.mkdir(exist_ok=True)
     if a.phase == "validation":
         score = scores(data)
         selection = select(score, info, sample)

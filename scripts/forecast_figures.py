@@ -1,4 +1,9 @@
-"""Presentation figures for the test-year forecast comparison (Korean labels)."""
+"""Presentation figures for the test-year forecast comparison (Korean labels).
+
+--assignment observed reads results/metrics/forecasting/observed and writes forecast_*_observed.png.
+"""
+import argparse
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -16,6 +21,7 @@ LABEL = {"naive": "Naive", "snaive24": "Seasonal Naive 24", "snaive168": "Season
          "sarima_aicc": "SARIMA (대여소별 AICc)"}
 CLUSTER = {1: "아침 집중형", 2: "저녁 집중형"}
 PERIOD = "테스트 2025.07–2026.06 · 표본 120곳 · 매일 00시에 다음 24시간 예측"
+SRC, SUFFIX = OUT, ""
 
 
 def style():
@@ -29,7 +35,7 @@ def style():
 
 
 def finish(fig, name):
-    fig.savefig(FIGURES / f"forecast_{name}.png", dpi=200, facecolor="white", bbox_inches="tight")
+    fig.savefig(FIGURES / f"forecast_{name}{SUFFIX}.png", dpi=200, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -143,7 +149,7 @@ def by_daytype(day):
 def paired(score, sample):
     rel = score.pivot(index="station_id", columns="model", values="rel_mae")
     d = (rel.sarima_global - rel.hw_global).rename("d").to_frame().join(sample.set_index("station_id").cluster)
-    paired_ci = pd.read_csv(OUT / "test_paired.csv").query("model == 'sarima_global' and versus == 'hw_global'")
+    paired_ci = pd.read_csv(SRC / "test_paired.csv").query("model == 'sarima_global' and versus == 'hw_global'")
     rng = np.random.default_rng(7)
     lo, hi = -0.25, 0.14
     fig, ax = plt.subplots(figsize=(9, 5))
@@ -163,7 +169,8 @@ def paired(score, sample):
         ax.annotate(f"평균 {row.mean_diff:+.3f}\n95% [{row.ci_low:+.3f}, {row.ci_high:+.3f}]\nSARIMA 우세 {row.wins:.0%}",
                     (i + 0.28, row.mean_diff), xytext=(12, 0), textcoords="offset points", va="center",
                     fontsize=9.5, linespacing=1.4)
-    ax.set_xticks([0, 1], [f"{CLUSTER[1]} (60곳)", f"{CLUSTER[2]} (60곳)"])
+    size = d.cluster.value_counts()
+    ax.set_xticks([0, 1], [f"{CLUSTER[c]} ({size.get(c, 0)}곳)" for c in (1, 2)])
     ax.set_xlim(-0.75, 1.85)
     ax.set_ylim(lo, hi)
     ax.text(-0.72, 0.008, "↑ Holt-Winters가 더 정확", ha="left", va="bottom", color=MUTED, fontsize=9.5)
@@ -175,7 +182,7 @@ def paired(score, sample):
     finish(fig, "paired")
 
 
-def example(sid, weeks):
+def example(sid, weeks, sample):
     panel = pd.read_parquet(LOCAL / "panel.parquet", columns=["station_id", "y"])
     y = panel[panel.station_id.eq(sid)].y.to_numpy()
     z = np.load(LOCAL / "test" / f"{sid}.npz")
@@ -199,22 +206,30 @@ def example(sid, weeks):
         ax.set_title(title, loc="left", fontweight="bold", fontsize=12)
         ax.set_ylabel("대여건수/시간")
     np.atleast_1d(axes)[0].legend(loc="upper right", ncol=3, fontsize=9.5)
-    headline(fig, f"예측 예시 — {sid}번 대여소 (아침 집중형, 이용량 상위)",
+    kind = CLUSTER[int(sample.set_index("station_id").cluster[sid])]
+    headline(fig, f"예측 예시 — {sid}번 대여소 ({kind}, 이용량 상위)",
              "각 날짜 00시에 그날 24시간을 예측한 값을 이어 붙임 · 음수 예측은 0으로 표시", hspace=0.4)
     finish(fig, "example")
 
 
 def main():
+    global SRC, SUFFIX
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--assignment", choices=["active_zero", "observed"], default="active_zero")
+    a = p.parse_args()
+    if a.assignment != "active_zero":
+        SRC, SUFFIX = OUT / a.assignment, f"_{a.assignment}"
     style()
     FIGURES.mkdir(parents=True, exist_ok=True)
     sample = pd.read_csv(OUT / "sample.csv", dtype={"station_id": str})
-    score = pd.read_csv(OUT / "test_scores.csv", dtype={"station_id": str})
+    sample["cluster"] = sample[f"cluster_{a.assignment}"]
+    score = pd.read_csv(SRC / "test_scores.csv", dtype={"station_id": str})
     models(score, sample)
-    by_hour(pd.read_csv(OUT / "test_by_h.csv"))
-    by_month(pd.read_csv(OUT / "test_by_month.csv"))
-    by_daytype(pd.read_csv(OUT / "test_by_day_type.csv"))
+    by_hour(pd.read_csv(SRC / "test_by_h.csv"))
+    by_month(pd.read_csv(SRC / "test_by_month.csv"))
+    by_daytype(pd.read_csv(SRC / "test_by_day_type.csv"))
     paired(score, sample)
-    example("1011", [("평일·주말: 2025.09.15–21", "2025-09-15"), ("겨울: 2026.01.12–18", "2026-01-12")])
+    example("1011", [("평일·주말: 2025.09.15–21", "2025-09-15"), ("겨울: 2026.01.12–18", "2026-01-12")], sample)
     print(f"Wrote 6 figures to {FIGURES}")
 
 

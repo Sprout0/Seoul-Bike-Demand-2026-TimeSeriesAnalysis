@@ -1,4 +1,10 @@
-"""Korean figures for the slide deck: data, EDA, clusters and the experiment timeline."""
+"""Korean figures for the slide deck: data, EDA, clusters and the experiment timeline.
+
+--assignment observed writes only the cluster, map and result figures as deck_*_observed.png,
+using the team-recommended observed-only assignment (1,143 / 795).
+"""
+import argparse
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -22,10 +28,12 @@ SPLITS = [("학습", "2023.07–2024.12 (18개월)", 0, 18), ("검증", "2025.01
 SHADE = {"학습": "#f2f2f2", "검증": "#e4effc", "테스트": "#fdebe1"}
 THOUSANDS = FuncFormatter(lambda v, _: f"{v:,.0f}")
 DAYS = ["월", "화", "수", "목", "금", "토", "일"]
+SIZES = {"active_zero": (804, 1134), "observed": (1143, 795)}
+SUFFIX = ""
 
 
 def save(fig, name):
-    fig.savefig(FIGURES / f"deck_{name}.png", dpi=200, facecolor="white", bbox_inches="tight")
+    fig.savefig(FIGURES / f"deck_{name}{SUFFIX}.png", dpi=200, facecolor="white", bbox_inches="tight")
     plt.close(fig)
 
 
@@ -150,19 +158,19 @@ def correlogram(x, ref):
     return ac, pc, dc
 
 
-def clusters():
+def clusters(policy="active_zero"):
     p = pd.read_csv(METRICS / "missing_sensitivity/cluster_profiles.csv").query(
-        "policy == 'active_zero' and space == 'A48' and k == 2")
+        f"policy == '{policy}' and space == 'A48' and k == 2")
     labels = pd.read_csv(METRICS / "missing_sensitivity/labels.csv.gz").query(
         "window == 'full' and space == 'A48' and k == 2")
-    n = labels.active_zero.value_counts()
+    n = labels[policy].value_counts()
     share = {c: g.sort_values("bin").mean_share.to_numpy() * 100 for c, g in p.groupby("cluster")}
     morning = min(share, key=lambda c: np.argmax(share[c][:24]))
     names = {morning: ("아침 집중형", MORNING)}
     names.update({c: ("저녁 집중형", EVENING) for c in share if c != morning})
     if [int(np.argmax(share[c][:24])) for c in sorted(share, key=lambda c: c != morning)] != [8, 18]:
         raise ValueError("weekday peaks are not 08 and 18")
-    if (n[morning], n.drop(morning).iloc[0]) != (804, 1134):
+    if (n[morning], n.drop(morning).iloc[0]) != SIZES[policy]:
         raise ValueError(f"cluster sizes changed: {n.to_dict()}")
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), sharey=True)
     for ax, part, title in zip(axes, (slice(0, 24), slice(24, 48)), ("평일 24시간", "주말 24시간")):
@@ -234,17 +242,17 @@ def residual_acf(sid="1011"):
     return ac[23], ac[167]
 
 
-def station_map():
+def station_map(policy="active_zero"):
     labels = pd.read_csv(METRICS / "missing_sensitivity/labels.csv.gz", dtype={"station_id": str}).query(
-        "window == 'full' and space == 'A48' and k == 2")[["station_id", "active_zero"]]
+        "window == 'full' and space == 'A48' and k == 2")[["station_id", policy]]
     snap = pd.read_parquet(ROOT / "data/metadata/station_snapshots.parquet").query("period == '202412'")
     snap = snap.assign(station_id=snap["대여소번호"].astype(str), lat=snap["위도"].astype(float), lon=snap["경도"].astype(float))
     d = labels.merge(snap[["station_id", "lat", "lon"]], on="station_id", how="inner")
     if len(d) != len(labels):
         raise ValueError(f"{len(labels) - len(d)} stations without Dec 2024 coordinates")
     sample = pd.read_csv(METRICS / "forecasting/sample.csv", dtype={"station_id": str}).query("in_sample")
-    peak = {c: g for c, g in d.groupby("active_zero")}
-    morning = min(peak, key=lambda c: len(peak[c]))
+    peak = {c: g for c, g in d.groupby(policy)}
+    morning = next(c for c in peak if len(peak[c]) == SIZES[policy][0])
     fig, ax = plt.subplots(figsize=(8.4, 6.6))
     for c, g in peak.items():
         name, color = ("아침 집중형", MORNING) if c == morning else ("저녁 집중형", EVENING)
@@ -262,7 +270,7 @@ def station_map():
     return len(d), len(s)
 
 
-def results_without_titles():
+def results_without_titles(policy="active_zero"):
     """Same result figures as forecast_figures.py, without the title band (the slide carries the title)."""
     import forecast_figures as ff
 
@@ -272,10 +280,27 @@ def results_without_titles():
 
     ff.headline = band
     ff.finish = lambda fig, name: save(fig, f"result_{name}")
-    ff.main()
+    import sys
+    argv, sys.argv = sys.argv, [sys.argv[0], "--assignment", policy]
+    try:
+        ff.main()
+    finally:
+        sys.argv = argv
 
 
 def main():
+    global SUFFIX
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--assignment", choices=["active_zero", "observed"], default="active_zero")
+    a = p.parse_args()
+    if a.assignment != "active_zero":
+        SUFFIX = f"_{a.assignment}"
+        style()
+        print("map stations/sample", station_map(a.assignment))
+        results_without_titles(a.assignment)
+        style()
+        print("clusters", clusters(a.assignment))
+        return
     style()
     print("residual ACF 24/168", np.round(residual_acf(), 3))
     print("map stations/sample", station_map())

@@ -186,3 +186,33 @@ python -m unittest tests.test_forecast_models
 | `test_paired.csv` | 대여소 짝비교와 부트스트랩 구간 |
 | `test_by_{h,day_type,month,volume_bin}.csv` | 군집별 조건별 평균 절대오차 |
 | `test_intervals.csv`, `test_fits.csv` | 95% 구간 포함률, 잔차 검정, 추정 정보 |
+
+## 8. 팀 권장 군집 배정으로 다시 채점
+
+팀원 결과와 군집을 맞추기 위해 같은 예측값을 [통합 군집 배정](cluster_adoption.md)의 `observed_weekday_weekend`(`sample.csv`의 `cluster_observed`)로 다시 묶었다. 예측값, 표본, 채점 대상 시간은 바꾸지 않았다. 기존 `active_zero` 결과는 그대로 두고 새 결과는 `results/metrics/forecasting/observed/`와 `results/figures/forecast_*_observed.png`에 저장했다.
+
+```sh
+cd scripts
+python forecast_eval.py --phase validation --assignment observed
+python forecast_eval.py --phase test --assignment observed
+python forecast_figures.py --assignment observed
+```
+
+표본 120곳 중 30곳의 군집이 바뀌어 아침형 82곳, 저녁형 38곳이 됐다. 대여량 3분위는 `active_zero` 군집 안에서 나눈 값이라 새 저녁형은 상위 구간이 24곳으로 많고, 학습 기간 대여건수 중앙값도 45,063건(아침형 18,530건)으로 크다. 표본은 새 배정으로 층화되어 있지 않으므로 군집별 숫자는 이 구성을 전제로 읽는다.
+
+- **설정 선택:** 군집별 규칙은 새 배정에서도 두 군집 모두 전체 설정(Holt-Winters m = 24, ARIMA(2,0,3), SARIMA(1,0,0)(1,1,1)₂₄)을 골랐다. 선택표가 기존과 1,320행 모두 같아 새 테스트 실행은 필요하지 않았다.
+- **전체 결과:** 대여소 구성이 같으므로 전체 지표와 월별 결과는 바뀌지 않는다.
+
+| 테스트 상대 MAE | 아침형 기존 → 새 배정 | 저녁형 기존 → 새 배정 |
+| --- | --- | --- |
+| Holt-Winters m = 24 | 0.903 → **0.888** | 0.915 → 0.953 |
+| SARIMA(1,0,0)(1,1,1)₂₄ | 0.922 → 0.912 | 0.890 → **0.892** |
+| SARIMA, 대여소별 AICc | 0.912 → 0.903 | 0.879 → 0.880 |
+| Seasonal Naive 24 | 1.032 → 1.028 | 1.020 → 1.021 |
+
+| SARIMA − Holt-Winters | 기존 | 새 배정 |
+| --- | --- | --- |
+| 아침형 | +0.019 [0.006, 0.031], SARIMA 우세 23% | +0.024 [0.017, 0.031], 24% |
+| 저녁형 | −0.025 [−0.057, 0.001], 48% | **−0.061 [−0.108, −0.021]**, 61% |
+
+군집에 따라 더 나은 모델이 다르다는 Q4 관찰은 새 배정에서 더 뚜렷해졌다. 저녁형의 SARIMA 우세 구간이 0을 포함하지 않게 됐다. 다만 새 저녁형은 표본이 적고 대여량이 큰 대여소에 치우쳐 있어 이 차이 일부는 대여량 효과일 수 있다. 새 배정에서 저녁형 평일 상대 MAE는 SARIMA 0.85, Holt-Winters 0.97이다. 이 비교도 테스트 결과를 본 뒤의 관찰이다.
