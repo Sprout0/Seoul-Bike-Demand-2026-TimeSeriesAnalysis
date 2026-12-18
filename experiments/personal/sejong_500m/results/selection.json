@@ -1,0 +1,262 @@
+{
+  "saved_at": "2026-12-01T11:39:43",
+  "final_model": "Transformer",
+  "representative_sarima": "요일 + ARIMA",
+  "diagnostics_passed": [
+    "요일 + ARIMA"
+  ],
+  "excluded_incomplete": [],
+  "configs": {
+    "평균": {},
+    "Naive": {},
+    "Naive + 추세": {},
+    "Seasonal Naive": {},
+    "선형 추세 + 요일": {
+      "trend": "linear"
+    },
+    "이차 추세 + 요일": {
+      "trend": "quadratic"
+    },
+    "지수 추세 + 요일": {
+      "trend": "exponential"
+    },
+    "SES": {},
+    "Holt": {
+      "trend": "add"
+    },
+    "감쇠 Holt": {
+      "trend": "add",
+      "damped": true
+    },
+    "Holt-Winters 가법": {
+      "trend": "add",
+      "seasonal": "add"
+    },
+    "Holt-Winters 승법": {
+      "trend": "add",
+      "seasonal": "mul"
+    },
+    "감쇠 Holt-Winters": {
+      "trend": "add",
+      "damped": true,
+      "seasonal": "mul"
+    },
+    "ETS": {
+      "error": "add",
+      "trend": null,
+      "damped": false,
+      "seasonal": "mul"
+    },
+    "AR": {
+      "order": [
+        7,
+        0,
+        0
+      ]
+    },
+    "MA": {
+      "order": [
+        0,
+        0,
+        7
+      ]
+    },
+    "ARIMA": {
+      "order": [
+        0,
+        1,
+        1
+      ]
+    },
+    "SARIMA(1,0,0)(0,1,1)7": {
+      "order": [
+        1,
+        0,
+        0
+      ],
+      "seasonal": [
+        0,
+        1,
+        1
+      ]
+    },
+    "SARIMA(0,0,1)(0,1,1)7": {
+      "order": [
+        0,
+        0,
+        1
+      ],
+      "seasonal": [
+        0,
+        1,
+        1
+      ]
+    },
+    "SARIMA(1,0,1)(0,1,1)7": {
+      "order": [
+        1,
+        0,
+        1
+      ],
+      "seasonal": [
+        0,
+        1,
+        1
+      ]
+    },
+    "SARIMA(1,0,0)(1,1,1)7": {
+      "order": [
+        1,
+        0,
+        0
+      ],
+      "seasonal": [
+        1,
+        1,
+        1
+      ]
+    },
+    "요일 + ARIMA": {
+      "order": [
+        1,
+        1,
+        1
+      ],
+      "weekday": true
+    },
+    "SARIMA(1,0,0)(0,1,1)7 + 공휴일": {
+      "order": [
+        1,
+        0,
+        0
+      ],
+      "seasonal": [
+        0,
+        1,
+        1
+      ],
+      "holiday": true
+    },
+    "요일 + ARIMA + 공휴일": {
+      "order": [
+        1,
+        1,
+        1
+      ],
+      "weekday": true,
+      "holiday": true
+    },
+    "VAR": {
+      "p": 2
+    },
+    "NNAR": {
+      "p": 1,
+      "P": 1
+    },
+    "배깅 지수평활": {
+      "trend": "add",
+      "damped": true
+    },
+    "선형 회귀": {
+      "kind": "ols"
+    },
+    "Ridge": {
+      "kind": "ridge",
+      "alpha": 100
+    },
+    "Lasso": {
+      "kind": "lasso",
+      "alpha": 20
+    },
+    "의사결정나무": {
+      "kind": "tree",
+      "max_depth": 5
+    },
+    "랜덤 포레스트": {
+      "kind": "forest",
+      "min_samples_leaf": 10,
+      "max_features": 0.3
+    },
+    "GBDT": {
+      "kind": "gbdt",
+      "max_leaf_nodes": 8,
+      "max_iter": 300
+    },
+    "Prophet": {
+      "changepoint_prior_scale": 0.3,
+      "seasonality_mode": "additive"
+    },
+    "Prophet + 공휴일": {
+      "changepoint_prior_scale": 0.3,
+      "seasonality_mode": "additive",
+      "holiday": true
+    },
+    "FFN": {
+      "arch": "ffn",
+      "hidden": 16,
+      "epochs": 60
+    },
+    "RNN": {
+      "arch": "rnn",
+      "hidden": 16,
+      "epochs": 150
+    },
+    "적층 RNN": {
+      "arch": "stacked_rnn",
+      "hidden": 16,
+      "epochs": 60
+    },
+    "양방향 RNN": {
+      "arch": "bi_rnn",
+      "hidden": 32,
+      "epochs": 150
+    },
+    "LSTM": {
+      "arch": "lstm",
+      "hidden": 16,
+      "epochs": 150
+    },
+    "GRU": {
+      "arch": "gru",
+      "hidden": 16,
+      "epochs": 60
+    },
+    "1D CNN": {
+      "arch": "cnn",
+      "hidden": 16,
+      "epochs": 60
+    },
+    "Seq2Seq": {
+      "arch": "seq2seq",
+      "hidden": 16,
+      "epochs": 60
+    },
+    "Seq2Seq + 어텐션": {
+      "arch": "seq2seq_attention",
+      "hidden": 32,
+      "epochs": 60
+    },
+    "Transformer": {
+      "arch": "transformer",
+      "hidden": 16,
+      "epochs": 150
+    }
+  },
+  "sha256": {
+    "PROTOCOL.md": "1b02d8e02b0876ef80beff90fcf70a1989306247dda22a4ede6bfb4a08d3a7a7",
+    "src/common.py": "2d9b014ae5e8f5565aff2e8f465db580beca32c15b3173da936c7d42670ec929",
+    "src/prepare_data.py": "1d8a657a25237800c1b3188e25a72a00f052a506e4ac213375244feb64133061",
+    "src/run_deep.py": "dff10c20b80602b1e9e71d2ebb06840eabd18e0acef81522a9fc090e5de62022",
+    "src/run_prophet.py": "54c398e5f2df2a609d9e1a54c0989a1a3e7e007a335960862290e96a60e6a835",
+    "src/run_statistical_ml.py": "60d0e125983b23650e2aa886becb889563af05180f58984f3771980f5f8e2faf",
+    "src/select_model.py": "5accfa29e3d5c8e5ef8cfb85edeec894c666e7b4094ea57f1664a49f6ea118ef",
+    "data/model_daily_to_20260531.csv": "1c6ec794da22de82abe2f079d7462273aa34cb2083e1b598e5909aefa5a8d55a",
+    "results/tuning_deep.csv": "66b6a74fb94a8818b479951458b382be7e7967929186c9d5c95d0d0194cd45ff",
+    "results/tuning_prophet.csv": "038fa5a8f7d11ed5b4ae4966870fa0214b3d54439ca1ab17503c2318ff67ff4b",
+    "results/tuning_statistical_ml.csv": "a61a0fb03dec774defece8707b9383386a08d1bcfb4d752e4af704d040f7c390",
+    "results/pred_select_deep.csv": "0a2b01fc22cd5dbd739c6dbb453e733e95c53888c70233675d2f31774257b0b0",
+    "results/pred_select_prophet.csv": "cb45ca80806a1dabf827ea6a889255ceb6d5be0c9b2fc227280afc5f8c6822ba",
+    "results/pred_select_statistical_ml.csv": "b11e4ccd0c9df966a5324fb2652d893fd60de5db8fdcae86ebb5a622ad18f2f6",
+    "results/sarima_diagnostics.csv": "caa5cb198f67f8653ba317664f04da6e3d027ca21d95b443258064648855657d"
+  }
+}
